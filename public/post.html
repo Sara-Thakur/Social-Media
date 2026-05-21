@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Post - My Socio</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">My Socio</a>
+      <div class="collapse navbar-collapse d-flex justify-content-end" id="authSection"></div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="mb-3">
+      <button class="btn btn-outline-secondary btn-sm" onclick="history.back()">&larr; Back</button>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <!-- Post Detail -->
+        <div id="postDetail" class="mb-4">
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+          </div>
+        </div>
+
+        <!-- Add Comment Form -->
+        <div class="card mb-4" id="commentFormContainer" style="display:none;">
+          <div class="card-body">
+            <h5 class="card-title">Add a Comment</h5>
+            <form id="commentForm">
+              <div class="mb-3">
+                <textarea class="form-control" id="commentContent" rows="3" required
+                  placeholder="What are your thoughts?"></textarea>
+              </div>
+              <button type="submit" class="btn btn-secondary">Comment</button>
+            </form>
+          </div>
+        </div>
+        <div class="alert alert-info" id="loginToComment" style="display:none;">
+          <a href="/login.html" class="alert-link">Log in</a> to leave a comment.
+        </div>
+
+        <!-- Comments List -->
+        <h5 class="mb-3">Comments</h5>
+        <div id="commentsList"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    let currentPostId = null;
+
+    async function loadPostDetail() {
+      const urlParams = new URLSearchParams(window.location.search);
+      currentPostId = urlParams.get('id');
+      if (!currentPostId) return window.location.href = '/';
+
+      try {
+        const post = await api.getPost(currentPostId);
+        document.title = `${post.title} - My Socio`;
+
+        const detailHtml = `
+          <div class="card card-post d-flex flex-row">
+            <div class="bg-light p-3 vote-arrows border-end" style="min-width: 60px;">
+              <i class="bi bi-arrow-up-circle upvote" onclick="vote('${post.id}', 1, event)"></i>
+              <span class="fw-bold my-2 text-center w-100" id="score-${post.id}">${post.score || 0}</span>
+              <i class="bi bi-arrow-down-circle downvote" onclick="vote('${post.id}', -1, event)"></i>
+            </div>
+            <div class="card-body">
+              <small class="text-muted mb-3 d-block">
+                <strong><a href="/community.html?slug=${post.communities.slug}" class="text-dark text-decoration-none">r/${post.communities.name}</a></strong>
+                • Posted by u/${post.users_profiles.username} ${timeSince(post.created_at)}
+              </small>
+              <h4 class="card-title mb-3">${post.title}</h4>
+              <p class="card-text mb-3" style="white-space: pre-wrap;">${post.content || ''}</p>
+              ${post.image_url ? `<img src="${post.image_url}" class="img-fluid rounded mb-3" />` : ''}
+            </div>
+          </div>
+        `;
+        document.getElementById('postDetail').innerHTML = detailHtml;
+
+        loadComments();
+
+      } catch (err) {
+        document.getElementById('postDetail').innerHTML = `<div class="alert alert-danger">Post not found.</div>`;
+      }
+    }
+
+    async function loadComments() {
+      const list = document.getElementById('commentsList');
+      try {
+        const comments = await api.getComments(currentPostId);
+        if (comments.length === 0) {
+          list.innerHTML = '<div class="text-muted">No comments yet.</div>';
+          return;
+        }
+
+        list.innerHTML = comments.map(c => `
+          <div class="card mb-2 border-0 shadow-sm">
+            <div class="card-body py-2">
+              <small class="text-muted fw-bold">u/${c.users_profiles.username}</small>
+              <small class="text-muted ms-2">${timeSince(c.created_at)}</small>
+              <p class="mb-0 mt-1">${c.content}</p>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerHTML = '<div class="text-danger">Error loading comments.</div>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      loadPostDetail();
+
+      if (api.getToken()) {
+        document.getElementById('commentFormContainer').style.display = 'block';
+      } else {
+        document.getElementById('loginToComment').style.display = 'block';
+      }
+    });
+
+    document.getElementById('commentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const content = document.getElementById('commentContent').value;
+      try {
+        await api.createComment(currentPostId, content);
+        document.getElementById('commentContent').value = '';
+        loadComments();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  </script>
+</body>
+
+</html>

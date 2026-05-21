@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Socio</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg mb-4">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">My Socio</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-toggle="target=" #navbarNav">
+        <span class="navbar-toggler-icon" style="filter: invert(1);"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">Home</a>
+          </li>
+          <li class="nav-item dropdown" id="communitiesDropdownContainer">
+            <!-- Populated by JS -->
+          </li>
+        </ul>
+        <div class="d-flex" id="authSection">
+          <!-- Auth buttons injected by JS -->
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="row">
+      <!-- Main Content (Feed) -->
+      <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="mb-0">Popular Posts</h4>
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" id="sortPopular"
+              onclick="loadPosts('popular')">Hot</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="sortLatest"
+              onclick="loadPosts('latest')">New</button>
+          </div>
+        </div>
+        <div id="postsContainer">
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="col-md-4">
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5 class="card-title">Welcome to My Socio</h5>
+            <p class="card-text text-muted">Social Media Platform</p>
+            <a href="/create-post.html" class="btn btn-primary w-100 mb-2">Create Post</a>
+            <a href="/create-community.html" class="btn btn-outline-secondary w-100">Create Community</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header bg-light">
+            <strong>Top Communities</strong>
+          </div>
+          <ul class="list-group list-group-flush" id="sidebarCommunities">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    let currentSort = 'popular';
+
+    async function loadPosts(sort = 'popular') {
+      currentSort = sort;
+      document.getElementById('sortPopular').classList.toggle('active', sort === 'popular');
+      document.getElementById('sortLatest').classList.toggle('active', sort === 'latest');
+
+      const container = document.getElementById('postsContainer');
+      container.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+
+      try {
+        const posts = await api.getPosts(null, sort);
+        if (posts.length === 0) {
+          container.innerHTML = '<div class="alert alert-info">No posts found. Be the first to create one!</div>';
+          return;
+        }
+        container.innerHTML = posts.map(post => createPostCard(post)).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      loadPosts();
+      loadSidebarCommunities();
+    });
+  </script>
+</body>
+
+</html>
